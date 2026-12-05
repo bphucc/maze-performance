@@ -1,23 +1,11 @@
 import java.lang.management.GarbageCollectorMXBean;
 import java.lang.management.ManagementFactory;
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedList;
-import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.Queue;
 import java.util.Random;
-import java.util.Set;
 
 public class MazeSolver {
     static final int EXTRA_OPEN_PERCENT = 10;
-
-    enum Direction {
-        NORTH, EAST, SOUTH, WEST
-    }
 
     record SearchResult(int cellsExplored, int pathLength) {}
 
@@ -39,30 +27,6 @@ public class MazeSolver {
             Arrays.fill(this.east, true);
             Arrays.fill(this.south, true);
             Arrays.fill(this.west, true);
-        }
-
-        int getNeighbor(int idx, Direction dir) {
-            int r = idx / n;
-            int c = idx % n;
-            switch (dir) {
-                case NORTH -> r--;
-                case EAST -> c++;
-                case SOUTH -> r++;
-                case WEST -> c--;
-            }
-            if (r < 0 || r >= n || c < 0 || c >= n) {
-                return -1;
-            }
-            return r * n + c;
-        }
-
-        boolean hasWall(int idx, Direction dir) {
-            return switch (dir) {
-                case NORTH -> north[idx];
-                case EAST -> east[idx];
-                case SOUTH -> south[idx];
-                case WEST -> west[idx];
-            };
         }
 
         void generate(long randomSeed) {
