@@ -162,49 +162,72 @@ public class MazeSolver {
             }
         }
 
-        List<Integer> findReachableNeighbors(int idx) {
-            List<Integer> neighbors = new ArrayList<>();
-            for (Direction dir : Direction.values()) {
-                int nb = getNeighbor(idx, dir);
-                if (nb != -1 && !hasWall(idx, dir)) {
-                    neighbors.add(nb);
-                }
-            }
-            return neighbors;
-        }
-
         SearchResult solve() {
+            int size = n * n;
             int start = 0;
-            int goal = n * n - 1;
-            Queue<Integer> q = new LinkedList<>();
-            Set<Integer> visited = new HashSet<>();
-            Map<Integer, Integer> prev = new HashMap<>();
-            q.add(start);
-            visited.add(start);
+            int goal = size - 1;
+            int[] q = new int[size];
+            boolean[] visited = new boolean[size];
+            int[] prev = new int[size];
+            int head = 0;
+            int tail = 0;
+
+            q[tail++] = start;
+            visited[start] = true;
             int cellsExplored = 0;
 
-            while (!q.isEmpty()) {
-                int idx = q.remove();
+            while (head < tail) {
+                int idx = q[head++];
                 cellsExplored++;
                 if (idx == goal) {
                     int pathLength = reconstructPath(start, goal, prev);
                     return new SearchResult(cellsExplored, pathLength);
                 }
-                for (int nb : findReachableNeighbors(idx)) {
-                    if (visited.add(nb)) {
-                        prev.put(nb, idx);
-                        q.add(nb);
+
+                int r = idx / n;
+                int c = idx % n;
+
+                if (r > 0 && !north[idx]) {
+                    int nb = idx - n;
+                    if (!visited[nb]) {
+                        visited[nb] = true;
+                        prev[nb] = idx;
+                        q[tail++] = nb;
+                    }
+                }
+                if (c + 1 < n && !east[idx]) {
+                    int nb = idx + 1;
+                    if (!visited[nb]) {
+                        visited[nb] = true;
+                        prev[nb] = idx;
+                        q[tail++] = nb;
+                    }
+                }
+                if (r + 1 < n && !south[idx]) {
+                    int nb = idx + n;
+                    if (!visited[nb]) {
+                        visited[nb] = true;
+                        prev[nb] = idx;
+                        q[tail++] = nb;
+                    }
+                }
+                if (c > 0 && !west[idx]) {
+                    int nb = idx - 1;
+                    if (!visited[nb]) {
+                        visited[nb] = true;
+                        prev[nb] = idx;
+                        q[tail++] = nb;
                     }
                 }
             }
             return new SearchResult(cellsExplored, -1);
         }
 
-        int reconstructPath(int start, int goal, Map<Integer, Integer> prev) {
+        int reconstructPath(int start, int goal, int[] prev) {
             int pathLength = 0;
             int cur = goal;
             while (cur != start) {
-                cur = prev.get(cur);
+                cur = prev[cur];
                 pathLength++;
             }
             return pathLength;
