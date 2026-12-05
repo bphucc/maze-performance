@@ -11,22 +11,12 @@ import java.util.Map;
 import java.util.Queue;
 import java.util.Random;
 import java.util.Set;
-import java.util.Stack;
 
 public class MazeSolver {
     static final int EXTRA_OPEN_PERCENT = 10;
 
     enum Direction {
-        NORTH, EAST, SOUTH, WEST;
-
-        Direction opposite() {
-            return switch (this) {
-                case NORTH -> SOUTH;
-                case EAST -> WEST;
-                case SOUTH -> NORTH;
-                case WEST -> EAST;
-            };
-        }
+        NORTH, EAST, SOUTH, WEST
     }
 
     record SearchResult(int cellsExplored, int pathLength) {}
@@ -75,21 +65,6 @@ public class MazeSolver {
             };
         }
 
-        void removeWall(int idx, Direction dir) {
-            switch (dir) {
-                case NORTH -> north[idx] = false;
-                case EAST -> east[idx] = false;
-                case SOUTH -> south[idx] = false;
-                case WEST -> west[idx] = false;
-            }
-        }
-
-        void openPassage(int idx, Direction dir) {
-            int nb = getNeighbor(idx, dir);
-            removeWall(idx, dir);
-            removeWall(nb, dir.opposite());
-        }
-
         void generate(long randomSeed) {
             Random random = new Random(randomSeed);
             carveMaze(random);
@@ -97,43 +72,91 @@ public class MazeSolver {
         }
 
         void carveMaze(Random random) {
-            Set<Integer> visited = new HashSet<>();
-            Stack<Integer> stack = new Stack<>();
-            stack.push(0);
-            visited.add(0);
+            boolean[] visited = new boolean[n * n];
+            int[] stack = new int[n * n];
+            int top = 0;
+            stack[top++] = 0;
+            visited[0] = true;
 
-            while (!stack.isEmpty()) {
-                int idx = stack.peek();
-                List<Direction> avail = new ArrayList<>();
-                for (Direction dir : Direction.values()) {
-                    int nb = getNeighbor(idx, dir);
-                    if (nb != -1 && !visited.contains(nb)) {
-                        avail.add(dir);
+            int[] availDirs = new int[4];
+            int[] availNbs = new int[4];
+
+            while (top > 0) {
+                int idx = stack[top - 1];
+                int r = idx / n;
+                int c = idx % n;
+                int count = 0;
+
+                if (r > 0) {
+                    int nb = idx - n;
+                    if (!visited[nb]) {
+                        availDirs[count] = 0;
+                        availNbs[count] = nb;
+                        count++;
+                    }
+                }
+                if (c + 1 < n) {
+                    int nb = idx + 1;
+                    if (!visited[nb]) {
+                        availDirs[count] = 1;
+                        availNbs[count] = nb;
+                        count++;
+                    }
+                }
+                if (r + 1 < n) {
+                    int nb = idx + n;
+                    if (!visited[nb]) {
+                        availDirs[count] = 2;
+                        availNbs[count] = nb;
+                        count++;
+                    }
+                }
+                if (c > 0) {
+                    int nb = idx - 1;
+                    if (!visited[nb]) {
+                        availDirs[count] = 3;
+                        availNbs[count] = nb;
+                        count++;
                     }
                 }
 
-                if (avail.isEmpty()) {
-                    stack.pop();
+                if (count == 0) {
+                    top--;
                 } else {
-                    Direction dir = avail.get(random.nextInt(avail.size()));
-                    int nb = getNeighbor(idx, dir);
-                    openPassage(idx, dir);
-                    visited.add(nb);
-                    stack.push(nb);
+                    int pick = random.nextInt(count);
+                    int dir = availDirs[pick];
+                    int nb = availNbs[pick];
+                    if (dir == 0) {
+                        north[idx] = false;
+                        south[nb] = false;
+                    } else if (dir == 1) {
+                        east[idx] = false;
+                        west[nb] = false;
+                    } else if (dir == 2) {
+                        south[idx] = false;
+                        north[nb] = false;
+                    } else {
+                        west[idx] = false;
+                        east[nb] = false;
+                    }
+                    visited[nb] = true;
+                    stack[top++] = nb;
                 }
             }
         }
 
         void addAlternativeRoutes(Random random) {
             for (int r = 0; r < n; r++) {
+                int rowOffset = r * n;
                 for (int c = 0; c < n; c++) {
-                    int idx = r * n + c;
-                    for (Direction dir : List.of(Direction.EAST, Direction.SOUTH)) {
-                        if (getNeighbor(idx, dir) != -1
-                                && hasWall(idx, dir)
-                                && random.nextInt(100) < EXTRA_OPEN_PERCENT) {
-                            openPassage(idx, dir);
-                        }
+                    int idx = rowOffset + c;
+                    if (c + 1 < n && east[idx] && random.nextInt(100) < EXTRA_OPEN_PERCENT) {
+                        east[idx] = false;
+                        west[idx + 1] = false;
+                    }
+                    if (r + 1 < n && south[idx] && random.nextInt(100) < EXTRA_OPEN_PERCENT) {
+                        south[idx] = false;
+                        north[idx + n] = false;
                     }
                 }
             }
